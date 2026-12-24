@@ -1,0 +1,42 @@
+name: 编译 iPad 安装包
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 查看 Xcode 版本
+        run: xcodebuild -version
+
+      - name: 编译 iOS App（云端生成，不签名）
+        run: |
+          xcodebuild \
+            -project "小英语探险岛.xcodeproj" \
+            -target "小英语探险岛" \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY=""
+          ls -la "build/Build/Products/Release-iphoneos/"
+
+      - name: 打包为未签名 ipa
+        run: |
+          rm -rf Payload
+          mkdir Payload
+          cp -R "build/Build/Products/Release-iphoneos/小英语探险岛.app" Payload/
+          zip -qry "小英语探险岛-未签名.ipa" Payload
+          ls -lh "小英语探险岛-未签名.ipa"
+
+      - name: 上传安装包
+        uses: actions/upload-artifact@v4
+        with:
+          name: ipa
+          path: "小英语探险岛-未签名.ipa"
